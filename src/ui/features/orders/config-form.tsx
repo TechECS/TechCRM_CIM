@@ -1,12 +1,12 @@
-import type { Config, ConfigValue, Product, ProductOption } from '../../../domain/catalog';
+import type { Config, ConfigValue, ProductOption } from '../../../domain/catalog';
 import { Field } from '../../components/field';
 import { formatMoney } from '../../format';
 
-export function ConfigForm({ product, config, onChange }: { product: Product; config: Config; onChange: (config: Config) => void }) {
+export function ConfigForm({ options, config, onChange }: { options: readonly ProductOption[]; config: Config; onChange: (config: Config) => void }) {
   const set = (key: string, value: ConfigValue) => onChange({ ...config, [key]: value });
   return (
     <div className="grid">
-      {product.options.map((option) => (
+      {options.map((option) => (
         <OptionControl key={option.key} option={option} value={config[option.key]} onChange={(value) => set(option.key, value)} />
       ))}
     </div>

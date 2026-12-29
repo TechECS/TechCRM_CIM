@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { totalOf, type Invoice, type InvoiceStatus } from '../../../domain/invoice';
 import { useAction, useCrm, useQuery } from '../../crm-context';
-import { formatMoney, formatPeriod } from '../../format';
+import { currentPeriod, formatMoney, formatPeriod } from '../../format';
 import { InvoiceTable } from './invoice-table';
 
 interface Step {
@@ -18,7 +18,7 @@ interface Step {
 export function BillingBoard() {
   const { crm } = useCrm();
   const run = useAction();
-  const [period] = useState(() => currentPeriod());
+  const [period] = useState(() => currentPeriod(new Date()));
   const drafts = useQuery(useCallback(() => crm.billing.preview(period), [crm, period]));
   const invoices = useQuery(useCallback(() => crm.billing.list(), [crm]));
   const customers = useQuery(useCallback(() => crm.customers.search(''), [crm]));
@@ -37,9 +37,9 @@ export function BillingBoard() {
   const sum = (items: readonly Pick<Invoice, 'lines'>[]) => items.reduce((total, item) => total + totalOf(item), 0);
 
   return (
-    <section className="panel" aria-labelledby="billing-title">
-      <header><h1 id="billing-title">Facturación de {formatPeriod(period)}</h1></header>
-      <dl className="figures">
+    <section className="box grow" aria-labelledby="billing-title">
+      <h2 id="billing-title" className="red">Ciclo de facturación de {formatPeriod(period)}</h2>
+      <dl className="kpis">
         <div><dt>Por emitir</dt><dd>{formatMoney(sum(drafts))}</dd></div>
         <div><dt>Facturado</dt><dd>{formatMoney(sum(current))}</dd></div>
         <div><dt>Cobrado</dt><dd>{formatMoney(sum(current.filter((invoice) => invoice.status === 'paid')))}</dd></div>
@@ -48,28 +48,20 @@ export function BillingBoard() {
       <ol className="steps">
         {steps.map((step, index) => (
           <li key={step.title} className={index === nextIndex ? 'current' : undefined}>
-            <h2>{step.title}</h2>
+            <h3>{index + 1}. {step.title}</h3>
             <p>{step.detail}</p>
             <button
               type="button"
-              className={index === nextIndex ? 'primary' : undefined}
               disabled={step.pending === 0}
-              onClick={async () => {
-                await run(step.run, step.done(step.pending));
-              }}
+              onClick={() => run(step.run, step.done(step.pending))}
             >
               {step.button}{step.pending > 0 && ` (${step.pending})`}
             </button>
           </li>
         ))}
       </ol>
-      <h2>Facturas</h2>
+      <h3 className="slate">Facturas emitidas</h3>
       <InvoiceTable invoices={invoices} customers={customers} showCustomer empty="Todavía no hay facturas." />
     </section>
   );
-}
-
-function currentPeriod(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }

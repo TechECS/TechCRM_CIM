@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Customer } from '../../../domain/customer';
-import { INVOICE_STATUS, PAYMENT_METHODS, totalOf, type Invoice } from '../../../domain/invoice';
+import { baseOf, INVOICE_STATUS, PAYMENT_METHODS, totalOf, vatOf, type Invoice } from '../../../domain/invoice';
 import { Badge } from '../../components/badge';
-import { formatMoney, formatPeriod } from '../../format';
+import { DataTable, type Column } from '../../components/data-table';
+import { formatDate, formatMoney, formatPeriod } from '../../format';
 import { INVOICE_TONE } from '../../labels';
 import { InvoiceDialog } from './invoice-dialog';
 
@@ -14,26 +15,27 @@ export function InvoiceTable({ invoices, customers, showCustomer, empty }: {
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const customerOf = (invoice: Invoice) => customers.find((customer) => customer.id === invoice.customerId);
+  const nameOf = (invoice: Invoice) => customerOf(invoice)?.name ?? '';
+  const customerColumn: Column<Invoice> = { head: 'Cliente', cell: nameOf, sort: nameOf };
   const selected = invoices.find((invoice) => invoice.id === selectedId);
   const selectedCustomer = selected && customerOf(selected);
-  if (!invoices.length) return <p className="empty">{empty}</p>;
   return (
     <>
-      <table className="cards">
-        <thead><tr><th>Factura</th>{showCustomer && <th>Cliente</th>}<th>Periodo</th><th>Pago</th><th>Estado</th><th className="number">Total</th></tr></thead>
-        <tbody>
-          {invoices.map((invoice) => (
-            <tr key={invoice.id}>
-              <td data-label="Factura"><button type="button" className="link" onClick={() => setSelectedId(invoice.id)}>{invoice.number}</button></td>
-              {showCustomer && <td data-label="Cliente">{customerOf(invoice)?.name}</td>}
-              <td data-label="Periodo">{formatPeriod(invoice.period)}</td>
-              <td data-label="Pago">{PAYMENT_METHODS[invoice.method]}</td>
-              <td data-label="Estado"><Badge tone={INVOICE_TONE[invoice.status]}>{INVOICE_STATUS[invoice.status]}</Badge></td>
-              <td data-label="Total" className="number">{formatMoney(totalOf(invoice))}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable
+        label="Facturas" rows={invoices} rowKey={(invoice) => invoice.id} empty={empty} selectedKey={selectedId} onSelect={(invoice) => setSelectedId(invoice.id)}
+        columns={[
+          { head: 'Nº factura', cell: (invoice) => invoice.number, sort: (invoice) => invoice.number },
+          ...(showCustomer ? [customerColumn] : []),
+          { head: 'Periodo', cell: (invoice) => formatPeriod(invoice.period), sort: (invoice) => invoice.period },
+          { head: 'Fecha', cell: (invoice) => formatDate(invoice.issuedAt), sort: (invoice) => invoice.issuedAt },
+          { head: 'Vencimiento', cell: (invoice) => formatDate(invoice.dueAt), sort: (invoice) => invoice.dueAt },
+          { head: 'Pago', cell: (invoice) => PAYMENT_METHODS[invoice.method], sort: (invoice) => invoice.method },
+          { head: 'Estado', cell: (invoice) => <Badge tone={INVOICE_TONE[invoice.status]}>{INVOICE_STATUS[invoice.status]}</Badge>, sort: (invoice) => invoice.status },
+          { head: 'Base', cell: (invoice) => formatMoney(baseOf(invoice)), sort: baseOf, numeric: true },
+          { head: 'IVA', cell: (invoice) => formatMoney(vatOf(baseOf(invoice))), numeric: true },
+          { head: 'Total', cell: (invoice) => <b>{formatMoney(totalOf(invoice))}</b>, sort: totalOf, numeric: true },
+        ]}
+      />
       {selected && selectedCustomer && <InvoiceDialog invoice={selected} customer={selectedCustomer} onClose={() => setSelectedId(null)} />}
     </>
   );

@@ -37,7 +37,7 @@ export function InvoiceDialog({ invoice, customer, onClose }: { invoice: Invoice
           </tfoot>
         </table>
       </article>
-      {canMarkPaid && <button type="button" className="primary" onClick={() => run(() => crm.billing.markPaid(invoice), 'Cobro registrado.')}>Registrar cobro</button>}
+      {canMarkPaid && <button type="button" onClick={() => run(() => crm.billing.markPaid(invoice), 'Cobro registrado.')}>Registrar cobro</button>}
     </Dialog>
   );
 }

@@ -16,3 +16,5 @@ export function formatRemaining(iso: string, now: Date): string {
 
 const month = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const formatPeriod = (period: string) => month.format(new Date(`${period}-01T00:00:00Z`));
+export const formatChange = (cents: number) => `${cents > 0 ? '+' : ''}${formatMoney(cents)}`;
+export const currentPeriod = (now: Date) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;

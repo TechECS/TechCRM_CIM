@@ -12,7 +12,7 @@ export function TicketDialog({ ticket, onClose, onOpenCustomer }: {
   onClose: () => void;
   onOpenCustomer?: () => void;
 }) {
-  const { crm, agent, notice } = useCrm();
+  const { crm, agent } = useCrm();
   const run = useAction();
   const [note, setNote] = useState('');
   const otherQueues = crm.settings.queues.filter((queue) => queue !== ticket.queue);
@@ -32,17 +32,16 @@ export function TicketDialog({ ticket, onClose, onOpenCustomer }: {
         <Badge tone={TICKET_TONE[ticket.status]}>{TICKET_STATUS[ticket.status]}</Badge>
         <span>Cola {ticket.queue} · {ticket.owner ?? 'sin responsable'}</span>
       </p>
-      {notice?.tone === 'error' && <p role="alert" className="error">{notice.text}</p>}
       <div className="row">
         {!ticket.owner && !isFinished(ticket) && (
-          <button type="button" className="primary" onClick={() => run(() => crm.tickets.accept(ticket.id), 'Ahora eres responsable del ticket.')}>Aceptar ticket</button>
+          <button type="button" onClick={() => run(() => crm.tickets.accept(ticket.id), 'Ahora eres responsable del ticket.')}>Aceptar ticket</button>
         )}
         {nextStatuses(ticket, agent).map((status) => (
           <button key={status} type="button" onClick={() => run(() => crm.tickets.changeStatus(ticket.id, status), `Ticket: ${TICKET_STATUS[status].toLowerCase()}.`)}>
             Pasar a «{TICKET_STATUS[status]}»
           </button>
         ))}
-        {onOpenCustomer && <button type="button" className="quiet" onClick={onOpenCustomer}>Ver cliente</button>}
+        {onOpenCustomer && <button type="button" onClick={onOpenCustomer}>Ver cliente</button>}
       </div>
       {isOwner && !isFinished(ticket) && (
         <div className="row end">

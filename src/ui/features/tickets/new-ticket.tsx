@@ -5,12 +5,12 @@ import { Choice, Field } from '../../components/field';
 import { useAction, useCrm } from '../../crm-context';
 import { PRIORITY } from '../../labels';
 
-const PRIORITIES = Object.fromEntries(
+export const PRIORITIES = Object.fromEntries(
   Object.entries(PRIORITY).map(([key, { label }]) => [key, `${label} · ${SLA_HOURS[key as Priority]} h`]),
 );
 
 export function NewTicket({ customerId, initialTitle = '', onClose }: { customerId: string; initialTitle?: string; onClose: () => void }) {
-  const { crm, notice } = useCrm();
+  const { crm } = useCrm();
   const run = useAction();
   const [title, setTitle] = useState(initialTitle);
   const [priority, setPriority] = useState<Priority>('P3');
@@ -22,12 +22,11 @@ export function NewTicket({ customerId, initialTitle = '', onClose }: { customer
   };
   return (
     <Dialog title="Abrir ticket" onClose={onClose}>
-      {notice?.tone === 'error' && <p role="alert" className="error">{notice.text}</p>}
       <form className="grid" onSubmit={submit}>
         <Field label="Qué ocurre" wide><textarea value={title} onChange={(event) => setTitle(event.target.value)} rows={2} required /></Field>
         <Field label="Prioridad y plazo"><Choice value={priority} options={PRIORITIES} onChange={(value) => setPriority(value as Priority)} /></Field>
         <Field label="Cola"><Choice value={queue} options={crm.settings.queues} onChange={setQueue} /></Field>
-        <div className="row wide"><button className="primary">Abrir ticket</button><button type="button" className="quiet" onClick={onClose}>Cancelar</button></div>
+        <div className="actions wide"><button>Abrir ticket</button><button type="button" onClick={onClose}>Cancelar</button></div>
       </form>
     </Dialog>
   );
