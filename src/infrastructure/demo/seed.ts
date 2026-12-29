@@ -2,7 +2,7 @@ import type { Customer } from '../../domain/customer';
 import { defaultConfig, priceOf, type Config } from '../../domain/catalog';
 import type { Interaction } from '../../domain/interaction';
 import { draftInvoices, issueInvoice, nextNumber, type Invoice } from '../../domain/invoice';
-import type { Order } from '../../domain/order';
+import { placeOrder, recordTaskResult, type Order } from '../../domain/order';
 import type { Service } from '../../domain/service';
 import { SLA_HOURS, type Priority, type Ticket } from '../../domain/ticket';
 import { techEcsSettings } from './settings';
@@ -18,11 +18,12 @@ export function createSeed(now: Date) {
   const days = (count: number) => ago(count * 24);
 
   const customers: Customer[] = [
-    { id: 'c1', kind: 'company', name: 'Clínica Dental Ribera', taxId: 'B00000001', contactName: 'Recepción', email: 'hola@clinicaribera.example', phone: '600 000 001', city: 'Zaragoza', iban: 'ES5500000000000000000001', status: 'active' },
-    { id: 'c2', kind: 'company', name: 'Talleres Moncayo', taxId: 'B00000002', contactName: 'Administración', email: 'taller@moncayo.example', phone: '600 000 002', city: 'Tarazona', iban: 'ES2800000000000000000002', status: 'active' },
-    { id: 'c3', kind: 'person', name: 'Laura Prado Vega', taxId: '00000000T', contactName: '', email: 'laura@pradovega.example', phone: '600 000 003', city: 'Huesca', iban: '', status: 'active' },
-    { id: 'c4', kind: 'company', name: 'Bodegas Valdeluna', taxId: 'B00000004', contactName: 'Compras', email: 'compras@valdeluna.example', phone: '600 000 004', city: 'Cariñena', iban: '', status: 'lead' },
-    { id: 'c5', kind: 'company', name: 'Academia Punto y Coma', taxId: 'B00000005', contactName: 'Secretaría', email: 'secretaria@puntoycoma.example', phone: '600 000 005', city: 'Teruel', iban: 'ES4400000000000000000005', status: 'active' },
+    { id: 'c1', kind: 'company', name: 'Clínica Dental Ribera', taxId: 'B00000001', contactName: 'Recepción', email: 'hola@clinicaribera.example', phone: '600 000 001', city: 'Zaragoza', iban: 'ES5500000000000000000001', status: 'active', parentId: null, referrerId: null },
+    { id: 'c2', kind: 'company', name: 'Talleres Moncayo', taxId: 'B00000002', contactName: 'Administración', email: 'taller@moncayo.example', phone: '600 000 002', city: 'Tarazona', iban: 'ES2800000000000000000002', status: 'active', parentId: null, referrerId: null },
+    { id: 'c3', kind: 'person', name: 'Laura Prado Vega', taxId: '00000000T', contactName: '', email: 'laura@pradovega.example', phone: '600 000 003', city: 'Huesca', iban: '', status: 'active', parentId: null, referrerId: null },
+    { id: 'c4', kind: 'company', name: 'Bodegas Valdeluna', taxId: 'B00000004', contactName: 'Compras', email: 'compras@valdeluna.example', phone: '600 000 004', city: 'Cariñena', iban: '', status: 'lead', parentId: null, referrerId: null },
+    { id: 'c5', kind: 'company', name: 'Academia Punto y Coma', taxId: 'B00000005', contactName: 'Secretaría', email: 'secretaria@puntoycoma.example', phone: '600 000 005', city: 'Teruel', iban: 'ES4400000000000000000005', status: 'active', parentId: null, referrerId: 'c1' },
+    { id: 'c6', kind: 'company', name: 'Academia Punto y Coma Alcañiz', taxId: 'B00000006', contactName: 'Dirección', email: 'alcaniz@puntoycoma.example', phone: '600 000 006', city: 'Alcañiz', iban: '', status: 'active', parentId: 'c5', referrerId: null },
   ];
 
   const service = (id: string, customerId: string, productId: string, config: Config, since: string): Service => {
@@ -44,6 +45,8 @@ export function createSeed(now: Date) {
     service('s7', 'c3', 'domain', { name: 'pradovega.example' }, days(90)),
     service('s8', 'c3', 'hosting', {}, days(90)),
     service('s9', 'c5', 'saas', { tenant: 'puntoycoma', users: 12 }, days(60)),
+    service('s10', 'c6', 'network', { address: 'Calle de Ejemplo 1, Alcañiz', points: 4 }, days(75)),
+    { ...service('s11', 'c6', 'antivirus', { devices: 14 }, days(50)), status: 'suspended' as const },
   ];
 
   const interaction = (id: string, customerId: string, at: string, reason: string, subreason: string, outcome: string, notes: string, channel: Interaction['channel'] = 'phone'): Interaction =>
@@ -83,6 +86,16 @@ export function createSeed(now: Date) {
     }
   }
 
-  const orders: Order[] = [];
+  // Orden detenida por un dato incorrecto, para enseñar cómo se gestiona una excepción.
+  let sequence = 0;
+  const transfer = placeOrder(
+    [{ action: 'add', productId: 'domain-transfer', config: { name: 'moncayo.example', holder: 'B00000020', authCode: 'DEMO-4821' } }],
+    { catalog: techEcsSettings.catalog, services: services.filter((item) => item.customerId === 'c2') },
+    { id: 'o1', ref: 'OT-DEMO1', customerId: 'c2', agent: SUPPORT, createdAt: ago(2), acceptance: 'signature' },
+    () => `o1-${++sequence}`,
+  );
+  const orders: Order[] = [recordTaskResult(transfer, transfer.tasks[0]?.id ?? '', {
+    status: 'exception', field: 'holder', message: 'El NIF del titular no coincide con el que tiene el proveedor actual.',
+  }, ago(2))];
   return { customers, services, interactions, tickets, invoices, orders };
 }

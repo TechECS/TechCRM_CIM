@@ -1,5 +1,6 @@
 import { createCrm, type Crm } from '../../application/crm';
-import type { BankGateway, TaskExecutor } from '../../application/ports';
+import type { BankGateway, Monitoring } from '../../application/ports';
+import { createSimulatedExecutor, type IncidentMode } from './executor';
 import { createSeed, DEMO_AGENTS, RETURNING_CUSTOMER } from './seed';
 import { techEcsSettings } from './settings';
 import { BrowserRepository, clearDemoData } from './storage';
@@ -8,17 +9,9 @@ import { BrowserRepository, clearDemoData } from './storage';
 export interface DemoSession {
   readonly agents: readonly string[];
   agent: string;
+  incidents: IncidentMode;
   reset(): void;
 }
-
-/** Simula el trabajo real. La verificación DNS falla la primera vez para enseñar el reintento. */
-const simulatedExecutor: TaskExecutor = {
-  async execute(task) {
-    return task.name === 'Verificar la propagación DNS' && task.attempts === 0
-      ? 'Los servidores DNS todavía no responden. Espera un momento y reintenta.'
-      : null;
-  },
-};
 
 /** Simula el banco: devuelve el recibo de un cliente para enseñar una devolución. */
 const simulatedBank: BankGateway = {
@@ -28,8 +21,21 @@ const simulatedBank: BankGateway = {
   },
 };
 
+/** Simula la supervisión: una incidencia masiva en Correo y el resto de servicios bien. */
+const simulatedMonitoring: Monitoring = {
+  async incidents() {
+    return [{ ref: 'INC-2041', title: 'Retraso en la entrega de mensajes', systems: ['Correo'] }];
+  },
+  async check(service) {
+    const latencyMs = 18 + (service.id.length * 7 + service.priceCents) % 60;
+    if (service.status === 'suspended') return { healthy: false, latencyMs: 0, detail: 'Servicio suspendido.' };
+    if (service.productId === 'mail') return { healthy: false, latencyMs: 940, detail: 'Hay mensajes en cola. Afectado por INC-2041.' };
+    return { healthy: true, latencyMs, detail: 'Responde con normalidad.' };
+  },
+};
+
 export function createDemo(): { crm: Crm; session: DemoSession } {
-  const session: DemoSession = { agents: DEMO_AGENTS, agent: DEMO_AGENTS[0], reset: clearDemoData };
+  const session: DemoSession = { agents: DEMO_AGENTS, agent: DEMO_AGENTS[0], incidents: 'usual', reset: clearDemoData };
   const seed = createSeed(new Date());
   const crm = createCrm({
     customers: new BrowserRepository('customers', seed.customers),
@@ -38,9 +44,10 @@ export function createDemo(): { crm: Crm; session: DemoSession } {
     interactions: new BrowserRepository('interactions', seed.interactions),
     tickets: new BrowserRepository('tickets', seed.tickets),
     orders: new BrowserRepository('orders', seed.orders),
-    executor: simulatedExecutor,
+    executor: createSimulatedExecutor(() => session.incidents),
     mailer: { async send() {} },
     bank: simulatedBank,
+    monitoring: simulatedMonitoring,
     settings: techEcsSettings,
     runtime: { now: () => new Date(), newId: randomId, agent: () => session.agent },
   });
