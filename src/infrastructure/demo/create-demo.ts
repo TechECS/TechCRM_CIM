@@ -1,6 +1,7 @@
 import { createCrm, type Crm } from '../../application/crm';
 import type { BankGateway, Monitoring } from '../../application/ports';
 import { createSimulatedExecutor, type IncidentMode } from './executor';
+import { createSimulatedDns } from './dns';
 import { createSeed, DEMO_AGENTS, RETURNING_CUSTOMER } from './seed';
 import { techEcsSettings } from './settings';
 import { BrowserRepository, clearDemoData } from './storage';
@@ -47,6 +48,8 @@ export function createDemo(): { crm: Crm; session: DemoSession } {
     executor: createSimulatedExecutor(() => session.incidents),
     mailer: { async send() {} },
     bank: simulatedBank,
+    dns: createSimulatedDns(),
+    dnsChanges: new BrowserRepository('dns-changes', []),
     monitoring: simulatedMonitoring,
     settings: techEcsSettings,
     runtime: { now: () => new Date(), newId: randomId, agent: () => session.agent },

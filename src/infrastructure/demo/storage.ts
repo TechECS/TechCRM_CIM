@@ -1,6 +1,6 @@
 import type { Repository } from '../../application/ports';
 
-const PREFIX = 'techcrm-demo-v3:';
+const PREFIX = 'techcrm-demo-v4:';
 
 /** Guarda en el navegador si se puede. Si no, los datos duran hasta recargar la página. */
 export class BrowserRepository<T extends { readonly id: string }> implements Repository<T> {

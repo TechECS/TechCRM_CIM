@@ -24,6 +24,8 @@ export function createSeed(now: Date) {
     { id: 'c4', kind: 'company', name: 'Bodegas Valdeluna', taxId: 'B00000004', contactName: 'Compras', email: 'compras@valdeluna.example', phone: '600 000 004', city: 'Cariñena', iban: '', status: 'lead', parentId: null, referrerId: null },
     { id: 'c5', kind: 'company', name: 'Academia Punto y Coma', taxId: 'B00000005', contactName: 'Secretaría', email: 'secretaria@puntoycoma.example', phone: '600 000 005', city: 'Teruel', iban: 'ES4400000000000000000005', status: 'active', parentId: null, referrerId: 'c1' },
     { id: 'c6', kind: 'company', name: 'Academia Punto y Coma Alcañiz', taxId: 'B00000006', contactName: 'Dirección', email: 'alcaniz@puntoycoma.example', phone: '600 000 006', city: 'Alcañiz', iban: '', status: 'active', parentId: 'c5', referrerId: null },
+    { id: 'c7', kind: 'company', name: 'TechECS_EU', taxId: 'B00000007', contactName: 'Administración', email: 'admin@techecs.example', phone: '600 000 007', city: 'Zaragoza', iban: '', status: 'active', parentId: null, referrerId: null },
+    { id: 'c8', kind: 'company', name: 'SecureTech', taxId: 'B00000008', contactName: 'Sistemas', email: 'sistemas@securetech.example', phone: '600 000 008', city: 'Zaragoza', iban: '', status: 'active', parentId: 'c7', referrerId: null },
   ];
 
   const service = (id: string, customerId: string, productId: string, config: Config, since: string): Service => {
@@ -47,6 +49,7 @@ export function createSeed(now: Date) {
     service('s9', 'c5', 'saas', { tenant: 'puntoycoma', users: 12 }, days(60)),
     service('s10', 'c6', 'network', { address: 'Calle de Ejemplo 1, Alcañiz', points: 4 }, days(75)),
     { ...service('s11', 'c6', 'antivirus', { devices: 14 }, days(50)), status: 'suspended' as const },
+    service('s12', 'c8', 'subdomain', { name: 'secure.techecs.eu' }, days(1)),
   ];
 
   const interaction = (id: string, customerId: string, at: string, reason: string, subreason: string, outcome: string, notes: string, channel: Interaction['channel'] = 'phone'): Interaction =>

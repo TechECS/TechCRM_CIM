@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ACTIONS, type Action } from '../../../domain/action';
 import { describeConfig } from '../../../domain/catalog';
+import { managesDns } from '../../../domain/dns';
 import { isActive } from '../../../domain/order';
 import { monthlyTotal, SERVICE_STATUS, type Service } from '../../../domain/service';
 import { Badge } from '../../components/badge';
@@ -61,6 +62,7 @@ export function ServicesTab({ file }: { file: CustomerFile }) {
             <p className="warning">La orden {running.ref} está en curso. Termínala o anúlala para preparar otra. <button type="button" onClick={() => open({ kind: 'order', customerId: customer.id, orderId: running.id })}>Ver orden</button></p>
           )}
           <div className="actions">
+            {product && managesDns(product) && <button type="button" disabled={selected?.status !== 'active'} onClick={() => selected && open({ kind: 'dns', customerId: customer.id, serviceId: selected.id })}>DNS y caché</button>}
             <ServiceActions service={selected} disabled={Boolean(running)} />
             <button type="button" disabled={Boolean(running)} onClick={() => prepareOrder(customer.id)}>+ Añadir</button>
           </div>

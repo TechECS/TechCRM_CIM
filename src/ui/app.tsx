@@ -3,6 +3,7 @@ import { useCrm } from './crm-context';
 import { BillingBoard } from './features/billing/billing-board';
 import { CustomerSearch } from './features/customers/customer-search';
 import { CustomerWindow } from './features/customers/customer-window';
+import { DnsWindow } from './features/customers/dns-window';
 import { OrderBoard } from './features/orders/order-board';
 import { OrderRunner } from './features/orders/order-runner';
 import { OrderWindow } from './features/orders/order-window';
@@ -82,6 +83,7 @@ function Content({ window }: { window: AppWindow }) {
     case 'search': return <CustomerSearch />;
     case 'customer': return <CustomerWindow customerId={window.customerId} />;
     case 'order': return <OrderWindow customerId={window.customerId} orderId={window.orderId} />;
+    case 'dns': return <DnsWindow serviceId={window.serviceId} />;
     case 'tickets': return <TicketBoard view={window.view} />;
     case 'orders': return <OrderBoard view={window.view} />;
     case 'billing': return <BillingBoard />;

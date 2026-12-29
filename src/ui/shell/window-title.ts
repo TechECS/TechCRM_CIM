@@ -13,6 +13,7 @@ export function useWindowTitle(): (window: AppWindow) => string {
       case 'search': return 'Buscar cliente';
       case 'customer': return customers.find((customer) => customer.id === window.customerId)?.name ?? 'Cliente';
       case 'order': return `Orden de trabajo ${orders.find((order) => order.id === window.orderId)?.ref ?? 'nueva'}`;
+      case 'dns': return 'DNS y caché';
       case 'tickets': return 'Bandejas de tickets';
       case 'orders': return 'Órdenes y peticiones';
       case 'billing': return 'Facturación del mes';

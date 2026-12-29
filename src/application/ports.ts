@@ -1,4 +1,5 @@
 import type { Product } from '../domain/catalog';
+import type { DnsRecord } from '../domain/dns';
 import type { Invoice } from '../domain/invoice';
 import type { ReasonTree } from '../domain/interaction';
 import type { Customer } from '../domain/customer';
@@ -51,6 +52,15 @@ export interface Diagnosis {
 export interface Monitoring {
   incidents(): Promise<readonly MassIncident[]>;
   check(service: Service): Promise<Diagnosis>;
+}
+
+/** Proveedor de DNS y caché. `root` es el dominio o subdominio del cliente. */
+export interface DnsProvider {
+  records(root: string): Promise<readonly DnsRecord[]>;
+  save(root: string, record: DnsRecord): Promise<void>;
+  remove(root: string, id: string): Promise<void>;
+  purgeHosts(root: string, hosts: readonly string[]): Promise<void>;
+  purgeUrl(root: string, url: string): Promise<void>;
 }
 
 export interface Campaign {

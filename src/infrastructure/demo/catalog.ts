@@ -89,6 +89,13 @@ export const catalog: readonly Product[] = [
     steps: steps('validate-holder', 'request-transfer', 'receive-domain', 'move-dns', 'verify-dns'),
   },
   {
+    id: 'subdomain', name: 'Subdominio gestionado', family: 'Hosting', system: 'DNS', billing: 'monthly', baseCents: 100, provides: 'domain', requires: [],
+    options: [
+      { type: 'text', key: 'name', label: 'Subdominio', pattern: '[a-z0-9][a-z0-9-]*(\\.[a-z0-9-]+)+\\.[a-z]{2,}', hint: 'escribe el nombre completo, como cliente.empresa.es' },
+    ],
+    steps: steps('reserve-subdomain', 'verify-dns', 'install-ssl'),
+  },
+  {
     id: 'hosting', name: 'Hosting web', family: 'Hosting', system: 'Hosting', billing: 'monthly', baseCents: 900, requires: ['domain'],
     options: [
       { type: 'select', key: 'plan', label: 'Plan', choices: [{ value: 'Inicio', extraCents: 0 }, { value: 'Empresa', extraCents: 1000 }, { value: 'Tienda online', extraCents: 2500 }] },

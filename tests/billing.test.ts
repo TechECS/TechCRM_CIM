@@ -6,7 +6,7 @@ describe('facturación', () => {
   it('emite una factura por cliente, con IVA y numeración correlativa', async () => {
     const { crm } = createTestCrm();
     const issued = await crm.billing.issue(PERIOD);
-    expect(issued.map((invoice) => [invoice.customerId, baseOf(invoice)])).toEqual([['c1', 15450], ['c2', 14300], ['c3', 1050], ['c5', 8300]]);
+    expect(issued.map((invoice) => [invoice.customerId, baseOf(invoice)])).toEqual([['c1', 15450], ['c2', 14300], ['c3', 1050], ['c5', 8300], ['c8', 100]]);
     expect(issued[0] && totalOf(issued[0])).toBe(18695);
     const numbers = (await crm.billing.list()).map((invoice) => Number(invoice.number.slice(-4))).sort((a, b) => a - b);
     expect(numbers).toEqual(numbers.map((_, index) => index + 1));

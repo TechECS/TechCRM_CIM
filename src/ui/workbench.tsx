@@ -10,6 +10,7 @@ export type AppWindow =
   | { readonly kind: 'customer'; readonly customerId: string }
   /** Sin orderId, es la orden que se está preparando. */
   | { readonly kind: 'order'; readonly customerId: string; readonly orderId: string | null }
+  | { readonly kind: 'dns'; readonly customerId: string; readonly serviceId: string }
   | { readonly kind: 'tickets'; readonly view: string }
   | { readonly kind: 'orders'; readonly view: string }
   | { readonly kind: 'billing' };
@@ -17,8 +18,11 @@ export type AppWindow =
 export const windowId = (window: AppWindow): string => {
   if (window.kind === 'customer') return `customer:${window.customerId}`;
   if (window.kind === 'order') return `order:${window.customerId}:${window.orderId ?? 'new'}`;
+  if (window.kind === 'dns') return `dns:${window.serviceId}`;
   return window.kind;
 };
+
+export const isNested = (window: AppWindow): window is Extract<AppWindow, { kind: 'order' | 'dns' }> => window.kind === 'order' || window.kind === 'dns';
 
 /** Línea abierta en el configurador. Con index null todavía no está en la orden. */
 export interface Editor {
@@ -53,8 +57,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
 
   const open = useCallback((window: AppWindow) => setState((state) => {
-    // Una orden siempre cuelga de la ficha de su cliente.
-    const needed: AppWindow[] = window.kind === 'order' ? [{ kind: 'customer', customerId: window.customerId }, window] : [window];
+    // Las órdenes y los DNS cuelgan de la ficha de su cliente.
+    const needed: AppWindow[] = isNested(window) ? [{ kind: 'customer', customerId: window.customerId }, window] : [window];
     let next = [...state.windows];
     for (const item of needed) {
       const index = next.findIndex((candidate) => windowId(candidate) === windowId(item));
@@ -69,10 +73,10 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     setState((state) => {
       const id = windowId(window);
       const isClosed = (item: AppWindow) =>
-        item.kind !== 'search' && (windowId(item) === id || (window.kind === 'customer' && item.kind === 'order' && item.customerId === window.customerId));
+        item.kind !== 'search' && (windowId(item) === id || (window.kind === 'customer' && isNested(item) && item.customerId === window.customerId));
       const next = state.windows.filter((item) => !isClosed(item));
       const stays = next.some((item) => windowId(item) === state.activeId);
-      const fallback = window.kind === 'order' ? `customer:${window.customerId}` : 'search';
+      const fallback = isNested(window) ? `customer:${window.customerId}` : 'search';
       return { windows: next, activeId: stays ? state.activeId : fallback };
     });
   }, []);

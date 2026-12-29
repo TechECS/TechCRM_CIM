@@ -21,9 +21,10 @@ npm run build      # genera dist/index.html, un único archivo
 - **Escritorio:** el aspecto y la distribución del prototipo, con varias ventanas abiertas a la vez, contexto del cliente siempre visible, argumentarios y tema claro u oscuro.
 - **Clientes:** búsqueda por varios criterios, también por dominio o servicio, grupos de empresas y recomendaciones.
 - **Interacciones:** razones, canal, resultado y notas, con el historial completo de cada cliente.
-- **Órdenes de trabajo:** alta, modificación, migración, cambio de titular, suspensión, reactivación y baja de 20 servicios.
+- **Órdenes de trabajo:** alta, modificación, migración, cambio de titular, suspensión, reactivación y baja de 21 servicios.
 - **Procesos:** cada orden se divide en tareas. Una tarea detenida se puede corregir, reintentar, escalar o completar a mano. Al anular, se deshace lo que ya estaba hecho.
 - **Tickets y averías:** colas, un único responsable, plazos por prioridad, incidencias masivas y diagnóstico.
+- **DNS y caché:** registros, vaciado de caché e historial con vuelta atrás para cada dominio, sin salir nunca de él. Simulado hasta la fase 4.
 - **Facturación:** emisión mensual, envío, remesa SEPA y conciliación, todo simulado.
 
 En **Herramientas** se elige cuántas incidencias aparecen. «Una en cada tarea» enseña el problema habitual de cada paso.
@@ -33,7 +34,7 @@ En **Herramientas** se elige cuántas incidencias aparecen. «Una en cada tarea�
 1. Interfaz y demo web.
 2. Servidor, base de datos, usuarios y permisos.
 3. Facturación automática: ciclos, PDF, correo y banco.
-4. Prueba con un cliente real y gestión de dominios y DNS.
+4. DNS y caché reales en Cloudflare, con SecureTech y `secure.techecs.eu` como prueba.
 
 ## Organización del código
 

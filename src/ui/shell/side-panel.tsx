@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { normalizeText } from '../../domain/customer';
 import { useCrm } from '../crm-context';
 import { ORDER_VIEWS } from '../features/orders/order-views';
-import { useWorkbench, windowId } from '../workbench';
+import { isNested, useWorkbench, windowId } from '../workbench';
 import { useWindowTitle } from './window-title';
 
 /** Ventanas abiertas, argumentarios y búsqueda de órdenes. */
@@ -20,7 +20,7 @@ function OpenWindows() {
         {windows.map((window) => {
           const current = windowId(window) === windowId(active);
           return (
-            <li key={windowId(window)} className={[window.kind === 'order' && 'nested', current && 'current'].filter(Boolean).join(' ')}>
+            <li key={windowId(window)} className={[isNested(window) && 'nested', current && 'current'].filter(Boolean).join(' ')}>
               <button type="button" aria-current={current ? 'page' : undefined} onClick={() => open(window)}><i className="window" aria-hidden="true" />{titleOf(window)}</button>
               {window.kind !== 'search' && <button type="button" onClick={() => close(window)} aria-label={`Cerrar ${titleOf(window)}`}>×</button>}
             </li>
