@@ -8,7 +8,7 @@ import { Billing } from './billing';
 import { Customers } from './customers';
 import { Interactions } from './interactions';
 import { Orders } from './orders';
-import type { BankGateway, InvoiceMailer, OrganizationSettings, Repository, Runtime, TaskExecutor } from './ports';
+import type { BankGateway, InvoiceMailer, Monitoring, OrganizationSettings, Repository, Runtime, TaskExecutor } from './ports';
 import { Tickets } from './tickets';
 
 export interface CrmDependencies {
@@ -21,6 +21,7 @@ export interface CrmDependencies {
   readonly executor: TaskExecutor;
   readonly mailer: InvoiceMailer;
   readonly bank: BankGateway;
+  readonly monitoring: Monitoring;
   readonly settings: OrganizationSettings;
   readonly runtime: Runtime;
 }
@@ -32,16 +33,19 @@ export interface Crm {
   readonly tickets: Tickets;
   readonly orders: Orders;
   readonly billing: Billing;
+  readonly monitoring: Monitoring;
 }
 
 export function createCrm(deps: CrmDependencies): Crm {
   const { settings, runtime } = deps;
+  const tickets = new Tickets(deps.tickets, settings, runtime);
   return {
     settings,
     customers: new Customers(deps.customers, deps.services, runtime),
     interactions: new Interactions(deps.interactions, settings, runtime),
-    tickets: new Tickets(deps.tickets, settings, runtime),
-    orders: new Orders(deps.orders, deps.services, deps.customers, deps.executor, settings, runtime),
+    tickets,
+    orders: new Orders(deps.orders, deps.services, deps.customers, tickets, deps.executor, settings, runtime),
     billing: new Billing(deps.invoices, deps.customers, deps.services, deps.mailer, deps.bank, settings, runtime),
+    monitoring: deps.monitoring,
   };
 }

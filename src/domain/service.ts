@@ -1,6 +1,6 @@
 import type { Config } from './catalog';
 
-export const SERVICE_STATUS = { active: 'Activo', cancelled: 'Baja' } as const;
+export const SERVICE_STATUS = { active: 'Activo', suspended: 'Suspendido', cancelled: 'Baja' } as const;
 
 /** Producto que un cliente tiene contratado. */
 export interface Service {

@@ -16,9 +16,23 @@ export interface Customer {
   /** Cuenta con mandato SEPA firmado. Vacío: el cliente paga por transferencia. */
   readonly iban: string;
   readonly status: CustomerStatus;
+  /** Cuenta matriz del grupo al que pertenece. */
+  readonly parentId: string | null;
+  /** Cliente que lo recomendó. */
+  readonly referrerId: string | null;
 }
 
-export type CustomerInput = Omit<Customer, 'id' | 'status'>;
+export type CustomerInput = Omit<Customer, 'id' | 'status' | Relation>;
+export type Relation = 'parentId' | 'referrerId';
+
+/** Criterios de búsqueda. Los vacíos no filtran y los demás se cumplen todos a la vez. */
+export interface CustomerCriteria {
+  readonly name: string;
+  readonly taxId: string;
+  readonly phone: string;
+  readonly email: string;
+  readonly city: string;
+}
 
 const digits = (value: string) => value.replace(/\D/g, '');
 export const normalizeTaxId = (value: string) => value.replace(/[\s.-]/g, '').toUpperCase();
@@ -26,7 +40,7 @@ export const normalizeText = (value: string) =>
   value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 
 export function createCustomer(id: string, input: CustomerInput): Customer {
-  return { id, status: 'lead', ...validate(input) };
+  return { id, status: 'lead', parentId: null, referrerId: null, ...validate(input) };
 }
 
 export function updateCustomer(customer: Customer, input: CustomerInput): Customer {
@@ -41,6 +55,26 @@ export function matchesCustomer(customer: Customer, query: string): boolean {
   if (normalizeTaxId(customer.taxId).includes(normalizeTaxId(query))) return true;
   const number = digits(query);
   return number.length >= 3 && /^[\d\s+().-]+$/.test(query) && digits(customer.phone).includes(number);
+}
+
+export function meetsCriteria(customer: Customer, criteria: CustomerCriteria): boolean {
+  const has = (value: string, text: string) => normalizeText(value).includes(normalizeText(text));
+  return has(`${customer.name} ${customer.contactName}`, criteria.name)
+    && normalizeTaxId(customer.taxId).includes(normalizeTaxId(criteria.taxId))
+    && digits(customer.phone).includes(digits(criteria.phone))
+    && has(customer.email, criteria.email)
+    && has(customer.city, criteria.city);
+}
+
+/** Relaciona un cliente con otro, sin permitir que la cadena vuelva a él. */
+export function linkCustomer(customers: readonly Customer[], id: string, relation: Relation, targetId: string | null): Customer {
+  const byId = (wanted: string | null) => customers.find((candidate) => candidate.id === wanted);
+  const customer = byId(id);
+  if (!customer || (targetId && !byId(targetId))) throw new DomainError('No se encuentra el cliente.');
+  for (let current = byId(targetId); current; current = byId(current[relation])) {
+    if (current.id === id) throw new DomainError('Un cliente no puede depender de sí mismo.');
+  }
+  return { ...customer, [relation]: targetId };
 }
 
 function validate(input: CustomerInput): CustomerInput {

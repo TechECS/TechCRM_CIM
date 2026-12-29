@@ -46,7 +46,8 @@ export const debtOf = (invoices: readonly Invoice[], now: Date) =>
 
 /**
  * Facturas que faltan por emitir en un periodo. Repetirlo no duplica nada:
- * cada cuota se factura una vez al mes y cada pago único, una sola vez.
+ * cada cuota se factura una vez al mes y cada pago único, una sola vez,
+ * aunque el servicio haya cambiado de titular.
  */
 export function draftInvoices(
   period: Period,
@@ -55,9 +56,8 @@ export function draftInvoices(
   invoices: readonly Invoice[],
 ): InvoiceDraft[] {
   return customers.flatMap((customer): InvoiceDraft[] => {
-    const billed = invoices.filter((invoice) => invoice.customerId === customer.id);
     const isBilled = (service: Service) =>
-      billed.some((invoice) =>
+      invoices.some((invoice) =>
         (service.billing === 'once' || invoice.period === period) &&
         invoice.lines.some((line) => line.serviceId === service.id));
     const lines = services

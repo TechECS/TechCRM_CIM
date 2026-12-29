@@ -1,4 +1,5 @@
 import { DomainError } from './errors';
+import type { Stamp } from './stamp';
 
 export const TICKET_STATUS = {
   open: 'Abierto',
@@ -21,9 +22,7 @@ const TRANSITIONS: Readonly<Record<TicketStatus, readonly TicketStatus[]>> = {
   closed: [],
 };
 
-export interface TicketEvent {
-  readonly at: string;
-  readonly agent: string;
+export interface TicketEvent extends Stamp {
   readonly text: string;
 }
 
@@ -47,11 +46,6 @@ export interface TicketInput {
   readonly title: string;
   readonly priority: Priority;
   readonly queue: string;
-}
-
-export interface Stamp {
-  readonly agent: string;
-  readonly at: string;
 }
 
 export const isFinished = (ticket: Ticket) => ticket.status === 'resolved' || ticket.status === 'closed';

@@ -1,8 +1,9 @@
 import { DomainError } from '../domain/errors';
 import {
   acceptTicket, addTicketNote, changeTicketStatus, dispatchTicket, openTicket,
-  type Stamp, type Ticket, type TicketInput, type TicketStatus,
+  type Ticket, type TicketInput, type TicketStatus,
 } from '../domain/ticket';
+import type { Stamp } from '../domain/stamp';
 import type { OrganizationSettings, Repository, Runtime } from './ports';
 import { reference } from './reference';
 

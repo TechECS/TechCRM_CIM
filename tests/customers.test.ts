@@ -24,4 +24,20 @@ describe('clientes', () => {
     expect(await crm.interactions.listFor('c2')).toHaveLength(before);
     expect((await crm.interactions.listFor('c1'))[0]?.notes).toBe('Hola');
   });
+  it('combina criterios y busca por servicio contratado', async () => {
+    const { crm } = createTestCrm();
+    const empty = { ref: '', name: '', taxId: '', phone: '', email: '', city: '', service: '' };
+    const byDomain = await crm.customers.find({ ...empty, service: 'clinicaribera.example' });
+    expect(byDomain.customers.map((customer) => customer.id)).toEqual(['c1']);
+    expect(byDomain.services.map((service) => service.id)).toEqual(['s1']);
+    expect((await crm.customers.find({ ...empty, name: 'academia', city: 'alcaniz' })).customers.map((customer) => customer.id)).toEqual(['c6']);
+    expect((await crm.customers.find({ ...empty, name: 'academia', city: 'Huesca' })).customers).toEqual([]);
+  });
+  it('no permite un grupo de cuentas circular', async () => {
+    const { crm } = createTestCrm();
+    await expect(crm.customers.link('c5', 'parentId', 'c6')).rejects.toThrow('sí mismo');
+    await crm.customers.link('c6', 'parentId', null);
+    await crm.customers.link('c5', 'parentId', 'c6');
+    expect((await crm.customers.get('c5')).parentId).toBe('c6');
+  });
 });
